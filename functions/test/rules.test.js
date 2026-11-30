@@ -137,12 +137,21 @@ test('unknown error codes are shown as they are', () => {
   assert.equal(failureReason(undefined), 'Unknown error');
 });
 
-test('the message carries the title, body and notification id', () => {
+test('the message carries the title, body and data as strings', () => {
   const message = buildMessage(
-    { id: 'n1', title: 'T', message: 'M', type: 'appUpdate' },
+    {
+      title: 'T',
+      body: 'M',
+      data: { notificationId: 'n1', type: 'appUpdate', count: 3, empty: null },
+    },
     ['t1'],
   );
   assert.deepEqual(message.notification, { title: 'T', body: 'M' });
-  assert.deepEqual(message.data, { notificationId: 'n1', type: 'appUpdate' });
+  assert.deepEqual(message.data, {
+    notificationId: 'n1',
+    type: 'appUpdate',
+    count: '3',
+    empty: '',
+  });
   assert.deepEqual(message.tokens, ['t1']);
 });

@@ -53,6 +53,62 @@ under "Owners with no device registered".
 The push carries `data.notificationId` and `data.type` so the app can open the
 right screen when the owner taps it.
 
+## Daily reminders
+
+`sendDailyReminders` runs every day at **9:00 AM IST** and reminds shop owners
+(owners only, not staff) about:
+
+| Type | When |
+| --- | --- |
+| `returnDue` | An `active` rental's `returnDate` is today (India time) |
+| `lateReturn` | An `active` rental is 1, 3 or 7 days past its `returnDate` |
+| `subscriptionExpiring` | An `active` subscription expires within 7 days (once per expiry date) |
+| `subscriptionExpired` | A subscription (`active` or `expired`) expired in the last 3 days (once) |
+| `validityExpired` | An item's `validUntil` passed in the last 3 days (once) |
+
+The 3-day look-back means a missed run is caught up the next day without
+sending anything twice: every reminder has a fixed ID, and an ID that already
+exists is skipped.
+
+For each reminder it writes an inbox entry, then sends **one push per shop** to
+the shop owner's `fcmTokens`: the reminder itself when there is one, or a
+summary such as "Kumar Rentals: 3 reminders" with the counts.
+
+### Inbox entries (for the Owner App)
+
+```
+shops/{shopId}/notifications/{reminderId}
+  type:          returnDue | lateReturn | subscriptionExpiring
+                 | subscriptionExpired | validityExpired
+  title:         "Return due today"
+  description:   "Rajesh Menon · R-1041 · by 6:00 pm"
+  referenceId:   rental, item or shop document ID
+  referenceType: rental | item | subscription
+  source:        "dailyReminder"
+  isRead:        false
+  createdAt:     server time
+```
+
+The Owner App should:
+
+1. Read this collection instead of its sample notifications, newest
+   `createdAt` first, and set `isRead: true` when an entry is opened.
+2. Add `subscriptionExpiring` and `subscriptionExpired` to its
+   `NotificationType` enum (it already has `returnDue`, `lateReturn` and
+   `validityExpired`).
+3. Open the rental, item or subscription screen from `referenceType` and
+   `referenceId`. A single-reminder push carries the same fields in its `data`
+   (plus `shopId` and `notificationId`); a summary push has `type: reminders`
+   and `shopId`, so the app can open the notifications screen.
+
+### Testing
+
+`npm test` runs the unit tests. `npm run test:emulator` runs the whole job
+against a local Firestore emulator (needs Java); it never touches the live
+project. To run the live job once without waiting for 9 AM, open Google Cloud
+console > Cloud Scheduler, find the job for `sendDailyReminders` and choose
+**Force run**.
+
 ## Deploy
 
 Requires the Firebase **Blaze** plan. From the repository root:
@@ -62,7 +118,7 @@ cd functions
 npm install
 npm test
 cd ..
-firebase deploy --only functions:admin --project rental-management-dev-9a1b0
+firebase deploy --only functions:admin,firestore:indexes --project rental-management-dev-9a1b0
 ```
 
 The function runs in `asia-south1`, next to the Firestore database. It is

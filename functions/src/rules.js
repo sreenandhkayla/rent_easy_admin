@@ -144,11 +144,16 @@ function summarize(batches) {
   return { delivered, failed, failureReasons, deadTokens };
 }
 
-function buildMessage({ id, title, message, type }, tokens) {
+function buildMessage({ title, body, data = {} }, tokens) {
   return {
     tokens,
-    notification: { title, body: message },
-    data: { notificationId: id, type: typeof type === 'string' ? type : '' },
+    notification: { title, body },
+    data: Object.fromEntries(
+      Object.entries(data).map(([key, value]) => [
+        key,
+        value === undefined || value === null ? '' : String(value),
+      ]),
+    ),
     android: { priority: 'high' },
     apns: { payload: { aps: { sound: 'default' } } },
   };

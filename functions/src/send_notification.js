@@ -4,26 +4,21 @@ const { FieldPath, FieldValue } = require('firebase-admin/firestore');
 const logger = require('firebase-functions/logger');
 const {
   AUDIENCE,
-  MULTICAST_LIMIT,
   STATUS,
   SUBSCRIPTION_STATUS_FOR_AUDIENCE,
   SendError,
-  buildMessage,
   canSendNotifications,
   chunk,
   collectTargets,
-  deadTokensByOwner,
-  summarize,
   uniqueOwnerIds,
   validateContent,
 } = require('./rules');
+const { USERS, removeDeadTokens, sendToTokens } = require('./push');
 
 const ADMINS = 'admin';
-const USERS = 'users';
 const SHOPS = 'shops';
 const OWNER_FIELDS = ['fcmTokens', 'isDeleted', 'isAccountBlocked'];
 const GET_ALL_LIMIT = 300;
-const WRITE_BATCH_LIMIT = 450;
 
 async function claim(db, ref) {
   return db.runTransaction(async (transaction) => {
@@ -93,30 +88,6 @@ async function loadOwners(db, audience) {
   return owners;
 }
 
-async function deliver(messaging, notification, tokens) {
-  const batches = [];
-  for (const tokenBatch of chunk(tokens, MULTICAST_LIMIT)) {
-    const response = await messaging.sendEachForMulticast(
-      buildMessage(notification, tokenBatch),
-    );
-    batches.push({ tokens: tokenBatch, responses: response.responses });
-  }
-  return summarize(batches);
-}
-
-async function removeDeadTokens(db, deadTokens, tokenOwner) {
-  const byOwner = [...deadTokensByOwner(deadTokens, tokenOwner)];
-  for (const entries of chunk(byOwner, WRITE_BATCH_LIMIT)) {
-    const batch = db.batch();
-    for (const [ownerId, tokens] of entries) {
-      batch.update(db.collection(USERS).doc(ownerId), {
-        fcmTokens: FieldValue.arrayRemove(...tokens),
-      });
-    }
-    await batch.commit();
-  }
-}
-
 async function processQueuedNotification({ db, auth, messaging, ref }) {
   const notification = await claim(db, ref);
   if (!notification) return;
@@ -125,14 +96,15 @@ async function processQueuedNotification({ db, auth, messaging, ref }) {
     await verifySender(db, auth, notification.queuedByUid);
     const owners = await loadOwners(db, notification.audience);
     const targets = collectTargets(owners);
-    const result =
-      targets.tokens.length === 0
-        ? { delivered: 0, failed: 0, failureReasons: {}, deadTokens: [] }
-        : await deliver(
-            messaging,
-            { id: notification.id, title, message, type: notification.type },
-            targets.tokens,
-          );
+    const result = await sendToTokens(
+      messaging,
+      {
+        title,
+        body: message,
+        data: { notificationId: notification.id, type: notification.type },
+      },
+      targets.tokens,
+    );
     try {
       await removeDeadTokens(db, result.deadTokens, targets.tokenOwner);
     } catch (error) {

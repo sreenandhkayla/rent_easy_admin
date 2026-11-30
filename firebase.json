@@ -20,7 +20,7 @@
     {
       "source": "functions",
       "codebase": "admin",
-      "ignore": ["node_modules", ".git", "test", "*.log"]
+      "ignore": ["node_modules", ".git", "test", "test-emulator", "*.log"]
     }
   ]
 }
