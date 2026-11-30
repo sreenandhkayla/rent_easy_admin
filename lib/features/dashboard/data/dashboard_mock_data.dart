@@ -6,9 +6,6 @@ class DashboardMockData {
   static DashboardSummary summary(DateTime updatedAt) {
     return DashboardSummary(
       subscribedShops: 987,
-      totalItems: 42860,
-      totalRentals: 18450,
-      totalCustomers: 24320,
       activeSubscriptions: 941,
       unsubscribedShops: 331,
       expiringSoon: 46,

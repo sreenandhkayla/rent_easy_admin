@@ -11,25 +11,54 @@ import '../models/dashboard_counts.dart';
 class DashboardRemoteDataSource {
   const DashboardRemoteDataSource(this._firestore);
 
+  static const String itemsCollection = 'items';
+  static const String customersCollection = 'customers';
+  static const String rentalsCollection = 'rentals';
+
   final FirebaseFirestore _firestore;
 
   Future<Either<Failure, DashboardCounts>> fetchCounts() async {
+    final List<Either<Failure, int>> results = await Future.wait([
+      _guard(_count(_firestore.collection(Shop.collection))),
+      _guard(_count(_firestore.collection(ShopOwner.collection))),
+      _guard(_shopRecordCount(itemsCollection)),
+      _guard(_shopRecordCount(customersCollection)),
+      _guard(_shopRecordCount(rentalsCollection)),
+    ]);
+    final List<Failure> failures = [
+      for (final result in results)
+        if (result.getLeft().toNullable() case final Failure failure) failure,
+    ];
+    if (failures.length == results.length) return left(failures.first);
+    int? valueAt(int index) => results[index].toNullable();
+    return right(
+      DashboardCounts(
+        totalShops: valueAt(0),
+        totalShopOwners: valueAt(1),
+        totalItems: valueAt(2),
+        totalCustomers: valueAt(3),
+        totalRentals: valueAt(4),
+        fetchedAt: DateTime.now(),
+        failure: failures.isEmpty ? null : failures.first,
+      ),
+    );
+  }
+
+  Future<Either<Failure, int>> _guard(Future<int> count) async {
     try {
-      final List<AggregateQuerySnapshot> snapshots = await Future.wait([
-        _firestore.collection(Shop.collection).count().get(),
-        _firestore.collection(ShopOwner.collection).count().get(),
-      ]);
-      return right(
-        DashboardCounts(
-          totalShops: snapshots[0].count ?? 0,
-          totalShopOwners: snapshots[1].count ?? 0,
-          fetchedAt: DateTime.now(),
-        ),
-      );
+      return right(await count);
     } on FirebaseException catch (error) {
       return left(FirestoreFailures.read(error.code));
     } catch (_) {
       return left(const DataFailure(AppStrings.recordsLoadFailed));
     }
+  }
+
+  Future<int> _shopRecordCount(String collection) =>
+      _count(_firestore.collectionGroup(collection));
+
+  Future<int> _count(Query<Map<String, dynamic>> query) async {
+    final AggregateQuerySnapshot snapshot = await query.count().get();
+    return snapshot.count ?? 0;
   }
 }

@@ -33,12 +33,8 @@ class DashboardCubit extends Cubit<DashboardState> {
       (counts) => emit(
         state.copyWith(
           isLoadingCounts: false,
-          countsError: () => null,
-          summary: summary.withCounts(
-            totalShops: counts.totalShops,
-            totalShopOwners: counts.totalShopOwners,
-            updatedAt: counts.fetchedAt,
-          ),
+          countsError: () => counts.failure?.message,
+          summary: summary.withCounts(counts),
         ),
       ),
     );

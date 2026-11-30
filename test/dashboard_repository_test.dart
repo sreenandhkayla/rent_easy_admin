@@ -6,9 +6,10 @@ import 'package:rent_easy_admin/features/dashboard/data/models/dashboard_counts.
 import 'package:rent_easy_admin/features/dashboard/data/repositories/dashboard_repository.dart';
 
 class _FakeSource implements DashboardRemoteDataSource {
-  _FakeSource({this.age = Duration.zero});
+  _FakeSource({this.age = Duration.zero, this.failure});
 
   final Duration age;
+  final Failure? failure;
   int calls = 0;
 
   @override
@@ -18,7 +19,11 @@ class _FakeSource implements DashboardRemoteDataSource {
       DashboardCounts(
         totalShops: 10 + calls,
         totalShopOwners: 5 + calls,
+        totalItems: 20 + calls,
+        totalCustomers: 30 + calls,
+        totalRentals: failure == null ? 40 + calls : null,
         fetchedAt: DateTime.now().subtract(age),
+        failure: failure,
       ),
     );
   }
@@ -54,5 +59,18 @@ void main() {
     await repository.fetchCounts();
     await repository.fetchCounts();
     expect(source.calls, 2);
+  });
+
+  test('incomplete counts are not cached', () async {
+    final _FakeSource source = _FakeSource(
+      failure: const DataFailure('index building'),
+    );
+    final DashboardRepository repository = DashboardRepository(source);
+    final first = await repository.fetchCounts();
+    await repository.fetchCounts();
+    expect(source.calls, 2);
+    final counts = first.getOrElse((_) => throw StateError('failed'));
+    expect(counts.totalShops, 11);
+    expect(counts.totalRentals, isNull);
   });
 }

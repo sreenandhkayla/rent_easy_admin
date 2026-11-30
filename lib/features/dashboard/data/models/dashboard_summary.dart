@@ -1,3 +1,5 @@
+import 'dashboard_counts.dart';
+
 enum ActivityType {
   verifiedRenewal,
   subscriptionActivated,
@@ -24,9 +26,6 @@ class ActivityEntry {
 class DashboardSummary {
   const DashboardSummary({
     required this.subscribedShops,
-    required this.totalItems,
-    required this.totalRentals,
-    required this.totalCustomers,
     required this.activeSubscriptions,
     required this.unsubscribedShops,
     required this.expiringSoon,
@@ -40,14 +39,17 @@ class DashboardSummary {
     required this.updatedAt,
     this.totalShops,
     this.totalShopOwners,
+    this.totalItems,
+    this.totalRentals,
+    this.totalCustomers,
   });
 
   final int? totalShops;
   final int subscribedShops;
   final int? totalShopOwners;
-  final int totalItems;
-  final int totalRentals;
-  final int totalCustomers;
+  final int? totalItems;
+  final int? totalRentals;
+  final int? totalCustomers;
   final int activeSubscriptions;
   final int unsubscribedShops;
   final int expiringSoon;
@@ -60,17 +62,13 @@ class DashboardSummary {
   final List<ActivityEntry> activities;
   final DateTime updatedAt;
 
-  DashboardSummary withCounts({
-    required int totalShops,
-    required int totalShopOwners,
-    required DateTime updatedAt,
-  }) => DashboardSummary(
-    totalShops: totalShops,
+  DashboardSummary withCounts(DashboardCounts counts) => DashboardSummary(
+    totalShops: counts.totalShops ?? totalShops,
     subscribedShops: subscribedShops,
-    totalShopOwners: totalShopOwners,
-    totalItems: totalItems,
-    totalRentals: totalRentals,
-    totalCustomers: totalCustomers,
+    totalShopOwners: counts.totalShopOwners ?? totalShopOwners,
+    totalItems: counts.totalItems ?? totalItems,
+    totalRentals: counts.totalRentals ?? totalRentals,
+    totalCustomers: counts.totalCustomers ?? totalCustomers,
     activeSubscriptions: activeSubscriptions,
     unsubscribedShops: unsubscribedShops,
     expiringSoon: expiringSoon,
@@ -81,7 +79,7 @@ class DashboardSummary {
     failedPaymentsThisMonth: failedPaymentsThisMonth,
     failedPaymentsPendingVerification: failedPaymentsPendingVerification,
     activities: activities,
-    updatedAt: updatedAt,
+    updatedAt: counts.fetchedAt,
   );
 
   int get pendingWorkOpen =>

@@ -23,6 +23,9 @@ class DashboardRepository {
       return right(cached);
     }
     final result = await _dataSource.fetchCounts();
-    return result.map((counts) => _cached = counts);
+    return result.map((counts) {
+      _cached = counts.isComplete ? counts : null;
+      return counts;
+    });
   }
 }
