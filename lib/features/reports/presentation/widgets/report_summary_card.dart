@@ -10,16 +10,21 @@ import '../../../../core/widgets/app_detail_field.dart';
 import '../../../../core/widgets/app_notice_banner.dart';
 import '../../../../core/widgets/app_responsive_grid.dart';
 import '../../../../core/widgets/app_status_pill.dart';
-import '../../data/models/shop_report.dart';
+import '../../data/models/blacklist_report.dart';
+import 'report_labels.dart';
+import 'report_lifted_pill.dart';
 import 'report_status_pill.dart';
 
 class ReportSummaryCard extends StatelessWidget {
   const ReportSummaryCard({super.key, required this.report});
 
-  final ShopReport report;
+  final BlacklistReport report;
 
   @override
   Widget build(BuildContext context) {
+    final String? details = report.details;
+    final String? rentalNumber = report.rentalNumber;
+    final ShopActor? blacklistedBy = report.blacklistedBy;
     return AppCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -39,8 +44,8 @@ class ReportSummaryCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       ReportsStrings.reportLine(
-                        report.reportId,
-                        AppFormatters.date(report.submittedAt),
+                        report.reportCode,
+                        ReportLabels.date(report.submittedAt),
                       ),
                       style: AppTextStyles.bodyCaption,
                     ),
@@ -62,40 +67,63 @@ class ReportSummaryCard extends StatelessWidget {
             children: [
               AppDetailField(
                 label: ReportsStrings.reportingShop,
-                value: report.shopName,
+                value: report.shopName.isEmpty
+                    ? report.shopId
+                    : report.shopName,
               ),
-              _ReportedPartyField(report: report),
+              _CustomerField(report: report),
               AppDetailField(
-                label: ReportsStrings.reason,
-                value: report.reason,
+                label: ReportsStrings.rental,
+                value: rentalNumber ?? ReportsStrings.notAvailable,
               ),
+              AppDetailField(
+                label: ReportsStrings.blacklistedBy,
+                value: blacklistedBy == null
+                    ? ReportsStrings.notAvailable
+                    : ReportLabels.shopActor(blacklistedBy),
+              ),
+              _BlacklistStatusField(report: report),
               AppDetailField(
                 label: ReportsStrings.assignedAdmin,
-                value: report.assignedAdmin ?? ReportsStrings.unassigned,
+                value: report.assignedAdminName ?? ReportsStrings.unassigned,
               ),
             ],
           ),
           const SizedBox(height: 22),
           const Text(
-            ReportsStrings.description,
+            ReportsStrings.reportDetails,
             style: AppTextStyles.titleSmall,
           ),
           const SizedBox(height: 8),
-          Text(report.description, style: AppTextStyles.tableCell),
-          const SizedBox(height: 20),
-          const Text(
-            ReportsStrings.supportingInformation,
-            style: AppTextStyles.titleSmall,
+          Text(
+            details ?? ReportsStrings.noDetails,
+            style: details == null
+                ? AppTextStyles.bodySmall
+                : AppTextStyles.tableCell,
           ),
-          const SizedBox(height: 8),
-          Text(report.supportingInformation, style: AppTextStyles.bodySmall),
+          if (report.blacklistCount > 1) ...[
+            const SizedBox(height: 8),
+            Text(
+              ReportsStrings.repeatIncident(report.blacklistCount),
+              style: AppTextStyles.meta,
+            ),
+          ],
+          if (report.isLiftedByShop) ...[
+            const SizedBox(height: 20),
+            AppNoticeBanner(
+              tone: AppNoticeTone.info,
+              icon: Icons.lock_open_rounded,
+              title: ReportsStrings.liftedTitle,
+              message: ReportLabels.liftedMessage(report),
+            ),
+          ],
           if (report.status.isClosed && report.decisionNote != null) ...[
             const SizedBox(height: 20),
             AppNoticeBanner(
               tone: AppNoticeTone.success,
               svgIcon: AppImages.rightMarkIcon,
               title: ReportsStrings.recordedDecision,
-              message: report.decisionNote,
+              message: ReportLabels.decisionMessage(report),
             ),
           ],
         ],
@@ -104,10 +132,51 @@ class ReportSummaryCard extends StatelessWidget {
   }
 }
 
-class _ReportedPartyField extends StatelessWidget {
-  const _ReportedPartyField({required this.report});
+class _CustomerField extends StatelessWidget {
+  const _CustomerField({required this.report});
 
-  final ShopReport report;
+  final BlacklistReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(ReportsStrings.customer, style: AppTextStyles.bodyCaption),
+        const SizedBox(height: 6),
+        Text(
+          report.customerName.isEmpty
+              ? ReportsStrings.notAvailable
+              : report.customerName,
+          style: AppTextStyles.detailValue,
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              AppFormatters.maskedPhone(report.customerPhone),
+              style: AppTextStyles.bodySmall,
+            ),
+            const AppStatusPill(
+              label: ReportsStrings.masked,
+              color: AppColors.textSecondary,
+              backgroundColor: AppColors.iconCircle,
+              showDot: false,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _BlacklistStatusField extends StatelessWidget {
+  const _BlacklistStatusField({required this.report});
+
+  final BlacklistReport report;
 
   @override
   Widget build(BuildContext context) {
@@ -115,25 +184,18 @@ class _ReportedPartyField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          ReportsStrings.reportedParty,
+          ReportsStrings.blacklistStatus,
           style: AppTextStyles.bodyCaption,
         ),
         const SizedBox(height: 6),
-        Wrap(
-          spacing: 10,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(report.reportedParty, style: AppTextStyles.detailValue),
-            if (report.isPartyMasked)
-              const AppStatusPill(
-                label: ReportsStrings.masked,
-                color: AppColors.textSecondary,
-                backgroundColor: AppColors.iconCircle,
-                showDot: false,
-              ),
-          ],
-        ),
+        if (report.isLiftedByShop)
+          const ReportLiftedPill()
+        else
+          const AppStatusPill(
+            label: ReportsStrings.blacklistActive,
+            color: AppColors.pillRedText,
+            backgroundColor: AppColors.pillRedBackground,
+          ),
       ],
     );
   }

@@ -1,31 +1,44 @@
-import '../../data/models/shop_report.dart';
+import '../../data/models/blacklist_report_details.dart';
+import '../../data/models/report_review.dart';
 
-enum ReportDetailsStatus { loading, loaded, notFound }
+enum ReportDetailsStatus { loading, loaded, notFound, failure }
 
 class ReportDetailsState {
   const ReportDetailsState({
     this.status = ReportDetailsStatus.loading,
-    this.report,
+    this.details,
+    this.reviewers = const [],
     this.updatedAt,
-    this.notifyShop = true,
+    this.errorMessage,
+    this.isSaving = false,
+    this.hasChanges = false,
   });
 
   final ReportDetailsStatus status;
-  final ShopReport? report;
+  final BlacklistReportDetails? details;
+  final List<ReportReviewer> reviewers;
   final DateTime? updatedAt;
-  final bool notifyShop;
+  final String? errorMessage;
+  final bool isSaving;
+  final bool hasChanges;
 
   ReportDetailsState copyWith({
     ReportDetailsStatus? status,
-    ShopReport? report,
+    BlacklistReportDetails? details,
+    List<ReportReviewer>? reviewers,
     DateTime? updatedAt,
-    bool? notifyShop,
+    String? Function()? errorMessage,
+    bool? isSaving,
+    bool? hasChanges,
   }) {
     return ReportDetailsState(
       status: status ?? this.status,
-      report: report ?? this.report,
+      details: details ?? this.details,
+      reviewers: reviewers ?? this.reviewers,
       updatedAt: updatedAt ?? this.updatedAt,
-      notifyShop: notifyShop ?? this.notifyShop,
+      errorMessage: errorMessage == null ? this.errorMessage : errorMessage(),
+      isSaving: isSaving ?? this.isSaving,
+      hasChanges: hasChanges ?? this.hasChanges,
     );
   }
 }

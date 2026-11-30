@@ -1,24 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/navigation/app_routes.dart';
+import '../../../../core/data/admin_record.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/resources/images/app_images.dart';
+import '../../../../core/resources/strings/app_strings.dart';
 import '../../../../core/resources/strings/reports_strings.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_messenger.dart';
+import '../../../../core/widgets/admin_shell/admin_navigation.dart';
 import '../../../../core/widgets/admin_shell/admin_section.dart';
 import '../../../../core/widgets/admin_shell/admin_shell.dart';
 import '../../../../core/widgets/app_breadcrumbs.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_notice_banner.dart';
 import '../../../../core/widgets/app_reason_dialog.dart';
 import '../../../../core/widgets/app_refresh_button.dart';
 import '../../../../core/widgets/app_text_link.dart';
-import '../../data/models/shop_report.dart';
-import '../../data/reports_mock_data.dart';
+import '../../../auth/presentation/state/admin_session_cubit.dart';
+import '../../data/models/blacklist_report.dart';
+import '../../data/models/blacklist_report_details.dart';
+import '../../data/models/report_review.dart';
 import '../state/report_details_cubit.dart';
 import '../state/report_details_state.dart';
-import '../widgets/report_correction_card.dart';
 import '../widgets/report_history_card.dart';
 import '../widgets/report_review_card.dart';
 import '../widgets/report_summary_card.dart';
@@ -28,59 +33,70 @@ class ReportDetailsPage extends StatelessWidget {
 
   final String? reportId;
 
-  static void _backToReports(BuildContext context) {
-    final NavigatorState navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
-    } else {
-      navigator.pushReplacementNamed(AppRoutes.reports);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ReportDetailsCubit(reportId)..load(),
+      create: (_) => getIt<ReportDetailsCubit>(param1: reportId)..load(),
       child: BlocBuilder<ReportDetailsCubit, ReportDetailsState>(
         builder: (context, state) {
-          final ShopReport? report = state.report;
+          final BlacklistReportDetails? details = state.details;
           final DateTime? updatedAt = state.updatedAt;
           final String title =
-              report?.reportId ?? ReportsStrings.reportNotFound;
-          return AdminShell(
-            section: AdminSection.reportsAndComplaints,
-            isSectionRoot: false,
-            title: title,
-            subtitle: ReportsStrings.detailsSubtitle,
-            breadcrumb: AppBreadcrumbs(
-              items: [
-                AppBreadcrumb(
-                  ReportsStrings.title,
-                  onTap: () => _backToReports(context),
-                ),
-                AppBreadcrumb(title),
-              ],
-            ),
-            headerActions: [
-              if (updatedAt != null)
-                AppRefreshButton(
-                  updatedAt: updatedAt,
-                  onPressed: context.read<ReportDetailsCubit>().load,
-                ),
-            ],
-            child: switch (state.status) {
-              ReportDetailsStatus.loading => const Padding(
-                padding: EdgeInsets.all(48),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              ReportDetailsStatus.notFound => _NotFound(
-                onBack: () => _backToReports(context),
-              ),
-              ReportDetailsStatus.loaded => _DetailsBody(
-                report: report!,
-                notifyShop: state.notifyShop,
-              ),
+              details?.report.reportCode ?? ReportsStrings.reportNotFound;
+          void backToList() {
+            final NavigatorState navigator = Navigator.of(context);
+            if (state.hasChanges && navigator.canPop()) {
+              navigator.pop(true);
+            } else {
+              returnToSection(context, AdminSection.reportsAndComplaints);
+            }
+          }
+
+          return PopScope<Object?>(
+            canPop: !state.hasChanges,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) Navigator.of(context).pop(true);
             },
+            child: AdminShell(
+              section: AdminSection.reportsAndComplaints,
+              isSectionRoot: false,
+              title: title,
+              subtitle: ReportsStrings.detailsSubtitle,
+              breadcrumb: AppBreadcrumbs(
+                items: [
+                  AppBreadcrumb(ReportsStrings.title, onTap: backToList),
+                  AppBreadcrumb(title),
+                ],
+              ),
+              headerActions: [
+                if (updatedAt != null)
+                  AppRefreshButton(
+                    updatedAt: updatedAt,
+                    onPressed: context.read<ReportDetailsCubit>().load,
+                  ),
+              ],
+              child: switch (state.status) {
+                ReportDetailsStatus.loading => const Padding(
+                  padding: EdgeInsets.all(48),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                ReportDetailsStatus.failure => AppCard(
+                  child: AppEmptyState(
+                    icon: Icons.error_outline_rounded,
+                    title: ReportsStrings.loadErrorTitle,
+                    message: state.errorMessage ?? AppStrings.recordsLoadFailed,
+                    actionLabel: AppStrings.retry,
+                    onAction: context.read<ReportDetailsCubit>().load,
+                  ),
+                ),
+                ReportDetailsStatus.notFound => _NotFound(onBack: backToList),
+                ReportDetailsStatus.loaded => _DetailsBody(
+                  details: details!,
+                  reviewers: state.reviewers,
+                  isSaving: state.isSaving,
+                ),
+              },
+            ),
           );
         },
       ),
@@ -89,27 +105,55 @@ class ReportDetailsPage extends StatelessWidget {
 }
 
 class _DetailsBody extends StatelessWidget {
-  const _DetailsBody({required this.report, required this.notifyShop});
+  const _DetailsBody({
+    required this.details,
+    required this.reviewers,
+    required this.isSaving,
+  });
 
   static const double _twoColumnBreakpoint = 1000;
 
-  final ShopReport report;
-  final bool notifyShop;
+  final BlacklistReportDetails details;
+  final List<ReportReviewer> reviewers;
+  final bool isSaving;
 
-  String get _actor => AdminProfile.current.name;
+  BlacklistReport get _report => details.report;
 
-  void _requestClarification(BuildContext context) {
-    context.read<ReportDetailsCubit>().requestClarification(actor: _actor);
+  ReportReviewer? _actor(BuildContext context) {
+    final AdminRecord? account = context
+        .read<AdminSessionCubit>()
+        .state
+        .account;
+    if (account == null || account.id.isEmpty) {
+      context.showAppMessage(ReportsStrings.signedOut);
+      return null;
+    }
+    return ReportReviewer(id: account.id, name: account.name);
+  }
+
+  Future<void> _assign(BuildContext context, ReportReviewer? assignee) async {
+    final ReportReviewer? actor = _actor(context);
+    if (actor == null) return;
+    final String? error = await context.read<ReportDetailsCubit>().assign(
+      assignee,
+      actor,
+    );
+    if (!context.mounted) return;
     context.showAppMessage(
-      ReportsStrings.clarificationSent(report.shopName, notifyShop),
+      error ??
+          (assignee == null
+              ? ReportsStrings.assignmentRemoved
+              : ReportsStrings.reportAssigned(assignee.name)),
     );
   }
 
   Future<void> _resolve(BuildContext context) async {
+    final ReportReviewer? actor = _actor(context);
+    if (actor == null) return;
     final ReportDetailsCubit cubit = context.read<ReportDetailsCubit>();
     final String? decision = await AppReasonDialog.show(
       context,
-      title: ReportsStrings.resolveTitle(report.reportId),
+      title: ReportsStrings.resolveTitle(_report.reportCode),
       message: ReportsStrings.resolveMessage,
       notice: ReportsStrings.decisionNotice,
       reasonLabel: ReportsStrings.decisionLabel,
@@ -119,15 +163,20 @@ class _DetailsBody extends StatelessWidget {
       isDestructive: false,
     );
     if (decision == null || !context.mounted) return;
-    cubit.resolve(decision, actor: _actor);
-    context.showAppMessage(ReportsStrings.reportResolved(report.reportId));
+    final String? error = await cubit.resolve(decision, actor);
+    if (!context.mounted) return;
+    context.showAppMessage(
+      error ?? ReportsStrings.reportResolved(_report.reportCode),
+    );
   }
 
   Future<void> _dismiss(BuildContext context) async {
+    final ReportReviewer? actor = _actor(context);
+    if (actor == null) return;
     final ReportDetailsCubit cubit = context.read<ReportDetailsCubit>();
     final String? reason = await AppReasonDialog.show(
       context,
-      title: ReportsStrings.dismissTitle(report.reportId),
+      title: ReportsStrings.dismissTitle(_report.reportCode),
       message: ReportsStrings.dismissMessage,
       notice: ReportsStrings.decisionNotice,
       reasonLabel: ReportsStrings.decisionLabel,
@@ -136,63 +185,29 @@ class _DetailsBody extends StatelessWidget {
       confirmLabel: ReportsStrings.dismissReport,
     );
     if (reason == null || !context.mounted) return;
-    cubit.dismiss(reason, actor: _actor);
-    context.showAppMessage(ReportsStrings.reportDismissed(report.reportId));
-  }
-
-  Future<void> _reviewCorrection(BuildContext context) async {
-    final ReportDetailsCubit cubit = context.read<ReportDetailsCubit>();
-    final String? note = await AppReasonDialog.show(
-      context,
-      title: ReportsStrings.correctionDialogTitle(report.reportId),
-      message: ReportsStrings.correctionDialogMessage,
-      notice: ReportsStrings.correctionNotice,
-      reasonLabel: ReportsStrings.correctionNoteLabel,
-      reasonHint: ReportsStrings.decisionHint,
-      reasonRequiredError: ReportsStrings.correctionNoteRequired,
-      confirmLabel: ReportsStrings.recordReview,
-      isDestructive: false,
-    );
-    if (note == null || !context.mounted) return;
-    cubit.reviewCorrection(note, actor: _actor);
+    final String? error = await cubit.dismiss(reason, actor);
+    if (!context.mounted) return;
     context.showAppMessage(
-      ReportsStrings.correctionReviewedSnack(report.reportId),
+      error ?? ReportsStrings.reportDismissed(_report.reportCode),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ReportDetailsCubit cubit = context.read<ReportDetailsCubit>();
-    final ReportCorrection? correction = report.correction;
-    final Widget main = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ReportSummaryCard(report: report),
-        if (correction != null) ...[
-          const SizedBox(height: 16),
-          ReportCorrectionCard(
-            correction: correction,
-            onReview: () => _reviewCorrection(context),
-          ),
-        ],
-      ],
-    );
+    final Widget main = ReportSummaryCard(report: _report);
     final Widget side = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ReportReviewCard(
-          report: report,
-          admins: ReportsMockData.admins,
-          notifyShop: notifyShop,
-          onAssign: (admin) => cubit.assign(admin, actor: _actor),
-          onAssignCorrection: cubit.assignCorrection,
-          onNotifyChanged: cubit.setNotifyShop,
-          onRequestClarification: () => _requestClarification(context),
+          report: _report,
+          reviewers: reviewers,
+          isSaving: isSaving,
+          onAssign: (assignee) => _assign(context, assignee),
           onResolve: () => _resolve(context),
           onDismiss: () => _dismiss(context),
         ),
         const SizedBox(height: 16),
-        ReportHistoryCard(report: report),
+        ReportHistoryCard(history: details.history),
       ],
     );
     return Column(

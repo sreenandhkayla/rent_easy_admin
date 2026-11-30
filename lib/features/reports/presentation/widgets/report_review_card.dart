@@ -1,72 +1,54 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/resources/images/app_images.dart';
 import '../../../../core/resources/strings/reports_strings.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_checkbox_row.dart';
 import '../../../../core/widgets/app_dropdown.dart';
 import '../../../../core/widgets/app_labeled_field.dart';
 import '../../../../core/widgets/app_primary_button.dart';
 import '../../../../core/widgets/app_secondary_button.dart';
-import '../../data/models/shop_report.dart';
+import '../../data/models/blacklist_report.dart';
+import '../../data/models/report_review.dart';
+import '../../data/models/report_status.dart';
 
 class ReportReviewCard extends StatelessWidget {
   const ReportReviewCard({
     super.key,
     required this.report,
-    required this.admins,
-    required this.notifyShop,
+    required this.reviewers,
+    required this.isSaving,
     required this.onAssign,
-    required this.onAssignCorrection,
-    required this.onNotifyChanged,
-    required this.onRequestClarification,
     required this.onResolve,
     required this.onDismiss,
   });
 
-  final ShopReport report;
-  final List<String> admins;
-  final bool notifyShop;
-  final ValueChanged<String?> onAssign;
-  final ValueChanged<String?> onAssignCorrection;
-  final ValueChanged<bool> onNotifyChanged;
-  final VoidCallback onRequestClarification;
+  final BlacklistReport report;
+  final List<ReportReviewer> reviewers;
+  final bool isSaving;
+  final ValueChanged<ReportReviewer?> onAssign;
   final VoidCallback onResolve;
   final VoidCallback onDismiss;
 
-  Widget _assignment(String? value, ValueChanged<String?> onChanged) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppLabeledField(
-          label: ReportsStrings.assignTo,
-          child: AppDropdown<String?>(
-            value: value,
-            items: [null, ...admins],
-            labelOf: (admin) => admin ?? ReportsStrings.unassigned,
-            onChanged: onChanged,
-            isExpanded: true,
-          ),
-        ),
-        const SizedBox(height: 10),
-        AppCheckboxRow(
-          label: ReportsStrings.notifyShop,
-          value: notifyShop,
-          onChanged: onNotifyChanged,
-        ),
-      ],
-    );
+  ReportReviewer? get _assignee {
+    final String? id = report.assignedAdminId;
+    if (id == null) return null;
+    for (final ReportReviewer reviewer in reviewers) {
+      if (reviewer.id == id) return reviewer;
+    }
+    return ReportReviewer(id: id, name: report.assignedAdminName ?? id);
+  }
+
+  List<ReportReviewer?> get _options {
+    final ReportReviewer? assignee = _assignee;
+    return [
+      null,
+      ...reviewers,
+      if (assignee != null && !reviewers.contains(assignee)) assignee,
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool isClosed = report.status.isClosed;
-    final ReportCorrection? correction = report.correction;
-    final bool hasOpenCorrection =
-        correction != null &&
-        correction.status == CorrectionStatus.awaitingReview;
     return AppCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -77,14 +59,7 @@ class ReportReviewCard extends StatelessWidget {
             style: AppTextStyles.cardTitle,
           ),
           const SizedBox(height: 14),
-          if (isClosed && hasOpenCorrection) ...[
-            _assignment(correction.assignedAdmin, onAssignCorrection),
-            const SizedBox(height: 10),
-            const Text(
-              ReportsStrings.closedCorrectionNote,
-              style: AppTextStyles.meta,
-            ),
-          ] else if (isClosed)
+          if (report.status.isClosed)
             Text(
               report.status == ReportStatus.dismissed
                   ? ReportsStrings.closedDismissedNote
@@ -92,23 +67,28 @@ class ReportReviewCard extends StatelessWidget {
               style: AppTextStyles.bodySmall,
             )
           else ...[
-            _assignment(report.assignedAdmin, onAssign),
-            const SizedBox(height: 12),
-            AppSecondaryButton(
-              label: ReportsStrings.requestClarification,
-              svgIcon: AppImages.mailIcon,
-              iconColor: AppColors.textPrimary,
-              isExpanded: true,
-              labelStyle: AppTextStyles.actionLabel,
-              onPressed: onRequestClarification,
+            AppLabeledField(
+              label: ReportsStrings.assignTo,
+              child: IgnorePointer(
+                ignoring: isSaving,
+                child: AppDropdown<ReportReviewer?>(
+                  value: _assignee,
+                  items: _options,
+                  labelOf: (reviewer) =>
+                      reviewer?.name ?? ReportsStrings.unassigned,
+                  onChanged: onAssign,
+                  isExpanded: true,
+                ),
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             AppPrimaryButton(
               label: ReportsStrings.resolveWithDecision,
               icon: Icons.check,
               isCompact: true,
+              isLoading: isSaving,
               labelStyle: AppTextStyles.actionLabel,
-              onPressed: onResolve,
+              onPressed: isSaving ? null : onResolve,
             ),
             const SizedBox(height: 10),
             AppSecondaryButton(
@@ -116,7 +96,7 @@ class ReportReviewCard extends StatelessWidget {
               isDestructive: true,
               isExpanded: true,
               labelStyle: AppTextStyles.actionLabel,
-              onPressed: onDismiss,
+              onPressed: isSaving ? null : onDismiss,
             ),
           ],
         ],

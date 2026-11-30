@@ -1,14 +1,14 @@
 {
   "name": "rent-easy-admin-functions",
   "private": true,
-  "description": "Cloud Functions for the RentEasy admin dashboard: sends queued admin notifications to owners with FCM.",
+  "description": "Cloud Functions for the RentEasy admin dashboard: sends queued admin notifications to owners with FCM, sends daily reminders and creates blacklist reports.",
   "main": "index.js",
   "engines": {
     "node": "22"
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-rent-easy \"node --test test-emulator/daily_reminders.test.js\"",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-rent-easy \"node --test --test-concurrency=1 test-emulator/*.test.js\"",
     "deploy": "firebase deploy --only functions:admin"
   },
   "dependencies": {

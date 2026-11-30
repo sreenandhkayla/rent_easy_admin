@@ -5,7 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_dropdown.dart';
 import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_segmented_tabs.dart';
-import '../../data/models/shop_report.dart';
+import '../../data/models/report_category.dart';
 import '../state/reports_state.dart';
 
 class ReportsToolbar extends StatefulWidget {

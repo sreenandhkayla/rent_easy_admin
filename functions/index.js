@@ -7,6 +7,8 @@ const { getMessaging } = require('firebase-admin/messaging');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { BLACKLIST_COLLECTION } = require('./src/blacklist_report_rules');
+const { syncBlacklistReport } = require('./src/blacklist_reports');
 const { runDailyReminders } = require('./src/daily_reminders');
 const { TIME_ZONE } = require('./src/reminder_rules');
 const { isNewlyQueued } = require('./src/rules');
@@ -50,5 +52,22 @@ exports.sendDailyReminders = onSchedule(
   },
   async () => {
     await runDailyReminders({ db: getFirestore(), messaging: getMessaging() });
+  },
+);
+
+exports.onBlacklistWritten = onDocumentWritten(
+  {
+    document: `${BLACKLIST_COLLECTION}/{blacklistId}`,
+    retry: false,
+  },
+  async (event) => {
+    const before = event.data && event.data.before;
+    const after = event.data && event.data.after;
+    await syncBlacklistReport({
+      db: getFirestore(),
+      blacklistId: event.params.blacklistId,
+      before: before && before.exists ? before.data() : null,
+      after: after && after.exists ? after.data() : null,
+    });
   },
 );

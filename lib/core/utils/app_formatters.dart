@@ -61,5 +61,16 @@ class AppFormatters {
       '${AppFormatters.date(date)}, '
       '${_twoDigits(date.hour)}:${_twoDigits(date.minute)}';
 
+  static String maskedPhone(String phone) {
+    final String digits = phone.replaceAll(RegExp(r'\D'), '');
+    final String visible = digits.length > _visiblePhoneDigits
+        ? digits.substring(digits.length - _visiblePhoneDigits)
+        : '';
+    return '$_maskDots$visible';
+  }
+
+  static const int _visiblePhoneDigits = 4;
+  static const String _maskDots = '•••••';
+
   static String _twoDigits(int value) => value.toString().padLeft(2, '0');
 }

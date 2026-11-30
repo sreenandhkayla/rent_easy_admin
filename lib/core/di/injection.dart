@@ -11,6 +11,11 @@ import '../../features/notifications/data/repositories/notifications_repository.
 import '../../features/notifications/presentation/state/create_notification_cubit.dart';
 import '../../features/notifications/presentation/state/notification_details_cubit.dart';
 import '../../features/notifications/presentation/state/notifications_cubit.dart';
+import '../../features/reports/data/datasources/reports_remote_data_source.dart';
+import '../../features/reports/data/repositories/reports_repository.dart';
+import '../../features/reports/presentation/state/report_details_cubit.dart';
+import '../../features/reports/presentation/state/reports_cubit.dart';
+import '../../features/reports/presentation/state/reports_state.dart';
 import '../../features/auth/data/repositories/auth_repository.dart';
 import '../../features/auth/presentation/state/admin_session_cubit.dart';
 import '../../features/auth/presentation/state/auth_cubit.dart';
@@ -98,6 +103,22 @@ void configureDependencies() {
     )
     ..registerFactoryParam<NotificationDetailsCubit, String?, void>(
       (id, _) => NotificationDetailsCubit(getIt<NotificationsRepository>(), id),
+    )
+    ..registerLazySingleton<ReportsRemoteDataSource>(
+      () => ReportsRemoteDataSource(FirebaseFirestore.instance),
+    )
+    ..registerFactory<ReportsRepository>(
+      () => ReportsRepository(
+        getIt<ReportsRemoteDataSource>(),
+        getIt<AdminsRemoteDataSource>(),
+      ),
+    )
+    ..registerFactoryParam<ReportsCubit, ReportStatusFilter, void>(
+      (filter, _) =>
+          ReportsCubit(getIt<ReportsRepository>(), initialFilter: filter),
+    )
+    ..registerFactoryParam<ReportDetailsCubit, String?, void>(
+      (reportId, _) => ReportDetailsCubit(getIt<ReportsRepository>(), reportId),
     )
     ..registerLazySingleton<DashboardRemoteDataSource>(
       () => DashboardRemoteDataSource(FirebaseFirestore.instance),

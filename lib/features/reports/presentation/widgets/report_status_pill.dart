@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_status_pill.dart';
-import '../../data/models/shop_report.dart';
+import '../../data/models/report_status.dart';
 
 class ReportStatusPill extends StatelessWidget {
   const ReportStatusPill({super.key, required this.status});
