@@ -15,14 +15,14 @@ class AnalyticsToolbar extends StatelessWidget {
     required this.onPeriodChanged,
     required this.onRangeChanged,
     required this.onCompareChanged,
-    required this.onExport,
+    this.onExport,
   });
 
   final AnalyticsState state;
   final ValueChanged<AnalyticsPeriod> onPeriodChanged;
   final ValueChanged<AnalyticsRange> onRangeChanged;
   final ValueChanged<bool> onCompareChanged;
-  final VoidCallback onExport;
+  final VoidCallback? onExport;
 
   static const double _rangeMinWidth = 108;
 
@@ -62,12 +62,15 @@ class AnalyticsToolbar extends StatelessWidget {
             ),
           ],
         ),
-        AppSecondaryButton(
-          label: AnalyticsStrings.exportReport,
-          icon: Icons.file_download_outlined,
-          iconColor: AppColors.textPrimary,
-          onPressed: onExport,
-        ),
+        if (onExport case final VoidCallback export)
+          AppSecondaryButton(
+            label: state.isExporting
+                ? AnalyticsStrings.exportInProgress
+                : AnalyticsStrings.exportReport,
+            icon: Icons.file_download_outlined,
+            iconColor: AppColors.textPrimary,
+            onPressed: state.isExporting ? null : export,
+          ),
       ],
     );
   }

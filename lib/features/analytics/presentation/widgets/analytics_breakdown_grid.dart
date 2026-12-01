@@ -9,9 +9,14 @@ import '../../../../core/widgets/app_responsive_grid.dart';
 import '../../data/models/analytics_snapshot.dart';
 
 class AnalyticsBreakdownGrid extends StatelessWidget {
-  const AnalyticsBreakdownGrid({super.key, required this.snapshot});
+  const AnalyticsBreakdownGrid({
+    super.key,
+    required this.snapshot,
+    required this.rangeLabel,
+  });
 
   final AnalyticsSnapshot snapshot;
+  final String rangeLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,7 @@ class AnalyticsBreakdownGrid extends StatelessWidget {
         _ShopStatusCard(status: snapshot.shopStatus),
         _SubscriptionFiguresCard(
           figures: snapshot.subscriptionFigures,
-          month: snapshot.currentMonth,
+          rangeLabel: rangeLabel,
         ),
       ],
     );
@@ -60,20 +65,24 @@ class _ShareRow extends StatelessWidget {
   });
 
   final String label;
-  final int value;
-  final int total;
+  final int? value;
+  final int? total;
 
   @override
   Widget build(BuildContext context) {
-    final double fraction = total == 0 ? 0 : value / total;
+    final int? count = value;
+    final int whole = total ?? 0;
+    final double fraction = count == null || whole == 0 ? 0 : count / whole;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: AppProgressRow(
         label: label,
-        trailing: AnalyticsStrings.countAndShare(
-          AppFormatters.number(value),
-          AppFormatters.percent(fraction),
-        ),
+        trailing: count == null
+            ? AnalyticsStrings.emptyValue
+            : AnalyticsStrings.countAndShare(
+                AppFormatters.number(count),
+                AppFormatters.percent(fraction),
+              ),
         fraction: fraction,
         labelStyle: AppTextStyles.titleSmall,
       ),
@@ -88,15 +97,27 @@ class _PlanDistributionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final List<AnalyticsShare>? shares = snapshot.planShares;
     return _BreakdownCard(
       title: AnalyticsStrings.planDistribution,
       children: [
-        for (final AnalyticsShare share in snapshot.planShares)
-          _ShareRow(
-            label: share.label,
-            value: share.value,
-            total: snapshot.planTotal,
-          ),
+        if (shares == null || shares.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(
+              shares == null
+                  ? AnalyticsStrings.figuresUnavailable
+                  : AnalyticsStrings.noPlans,
+              style: AppTextStyles.meta,
+            ),
+          )
+        else
+          for (final AnalyticsShare share in shares)
+            _ShareRow(
+              label: share.label,
+              value: share.value,
+              total: snapshot.planTotal,
+            ),
       ],
     );
   }
@@ -125,7 +146,7 @@ class _ShopStatusCard extends StatelessWidget {
         _ShareRow(
           label: AnalyticsStrings.shopRestricted,
           value: status.restricted,
-          total: status.total,
+          total: status.totalShops,
         ),
         const SizedBox(height: 16),
         const Text(AnalyticsStrings.shopStatusNote, style: AppTextStyles.meta),
@@ -135,20 +156,23 @@ class _ShopStatusCard extends StatelessWidget {
 }
 
 class _SubscriptionFiguresCard extends StatelessWidget {
-  const _SubscriptionFiguresCard({required this.figures, required this.month});
+  const _SubscriptionFiguresCard({
+    required this.figures,
+    required this.rangeLabel,
+  });
 
   final SubscriptionFigures figures;
-  final DateTime month;
+  final String rangeLabel;
+
+  String _count(int? value) =>
+      value == null ? AnalyticsStrings.emptyValue : AppFormatters.number(value);
 
   @override
   Widget build(BuildContext context) {
     final List<(String, String)> rows = [
       (AnalyticsStrings.renewals, AppFormatters.number(figures.renewals)),
-      (AnalyticsStrings.expiries, AppFormatters.number(figures.expiries)),
-      (
-        AnalyticsStrings.expiringSoon,
-        AppFormatters.number(figures.expiringSoon),
-      ),
+      (AnalyticsStrings.expiries, _count(figures.expiries)),
+      (AnalyticsStrings.expiringSoon, _count(figures.expiringSoon)),
       (
         AnalyticsStrings.paymentSuccessRate,
         AppFormatters.percent(figures.paymentSuccessRate),
@@ -163,7 +187,7 @@ class _SubscriptionFiguresCard extends StatelessWidget {
       ),
     ];
     return _BreakdownCard(
-      title: AnalyticsStrings.subscriptionsAndOwners(month),
+      title: AnalyticsStrings.subscriptionsAndOwners(rangeLabel),
       children: [
         const SizedBox(height: 6),
         for (final (String label, String value) in rows)

@@ -2,6 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../features/analytics/data/datasources/analytics_remote_data_source.dart';
+import '../../features/analytics/data/repositories/analytics_export_repository.dart';
+import '../../features/analytics/data/repositories/analytics_repository.dart';
+import '../../features/analytics/presentation/state/analytics_cubit.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/dashboard/data/datasources/dashboard_remote_data_source.dart';
 import '../../features/dashboard/data/repositories/dashboard_repository.dart';
@@ -47,6 +51,8 @@ import '../../features/shop_owners/data/repositories/shop_owners_repository.dart
 import '../../features/shop_owners/presentation/state/owner_details_cubit.dart';
 import '../../features/shop_owners/presentation/state/shop_owners_cubit.dart';
 import '../data/admins_remote_data_source.dart';
+import '../data/export/export_file_encoder.dart';
+import '../data/export/file_download_data_source.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -128,6 +134,33 @@ void configureDependencies() {
     )
     ..registerFactory<DashboardCubit>(
       () => DashboardCubit(getIt<DashboardRepository>()),
+    )
+    ..registerLazySingleton<FileDownloadDataSource>(
+      () => const FileDownloadDataSource(),
+    )
+    ..registerLazySingleton<ExportFileEncoder>(ExportFileEncoder.new)
+    ..registerLazySingleton<AnalyticsRemoteDataSource>(
+      () => AnalyticsRemoteDataSource(FirebaseFirestore.instance),
+    )
+    ..registerLazySingleton<AnalyticsRepository>(
+      () => AnalyticsRepository(
+        getIt<AnalyticsRemoteDataSource>(),
+        getIt<DashboardRepository>(),
+        getIt<PlansRepository>(),
+      ),
+    )
+    ..registerLazySingleton<AnalyticsExportRepository>(
+      () => AnalyticsExportRepository(
+        getIt<AnalyticsRepository>(),
+        getIt<ExportFileEncoder>(),
+        getIt<FileDownloadDataSource>(),
+      ),
+    )
+    ..registerFactory<AnalyticsCubit>(
+      () => AnalyticsCubit(
+        getIt<AnalyticsRepository>(),
+        getIt<AnalyticsExportRepository>(),
+      ),
     )
     ..registerLazySingleton<PlatformSettingsRemoteDataSource>(
       () => PlatformSettingsRemoteDataSource(FirebaseFirestore.instance),

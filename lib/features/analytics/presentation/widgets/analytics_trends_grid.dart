@@ -31,8 +31,11 @@ class AnalyticsTrendsGrid extends StatelessWidget {
     final AnalyticsChange? change = state.changeFor(metric);
     return AnalyticsTrendCard(
       title: title,
+      isLoading: points.isEmpty && state.isLoadingTrends,
       note: note,
-      value: points.isEmpty ? '—' : _value(metric, points.last.value),
+      value: points.isEmpty
+          ? AnalyticsStrings.emptyValue
+          : _value(metric, points.last.value),
       change: change == null
           ? null
           : AnalyticsStrings.change(change.fraction, change.comparison),

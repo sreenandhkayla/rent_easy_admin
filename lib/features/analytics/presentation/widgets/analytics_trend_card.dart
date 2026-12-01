@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/resources/strings/analytics_strings.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_bar_chart.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -13,6 +14,7 @@ class AnalyticsTrendCard extends StatelessWidget {
     required this.entries,
     this.change,
     this.isPositive = true,
+    this.isLoading = false,
   });
 
   final String title;
@@ -20,7 +22,10 @@ class AnalyticsTrendCard extends StatelessWidget {
   final String value;
   final String? change;
   final bool isPositive;
+  final bool isLoading;
   final List<AppBarChartEntry> entries;
+
+  static const double _emptyChartHeight = 140;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +67,21 @@ class AnalyticsTrendCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          AppBarChart(entries: entries),
+          if (entries.isEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _emptyChartHeight),
+              child: Center(
+                child: isLoading
+                    ? const CircularProgressIndicator()
+                    : const Text(
+                        AnalyticsStrings.figuresUnavailable,
+                        style: AppTextStyles.meta,
+                        textAlign: TextAlign.center,
+                      ),
+              ),
+            )
+          else
+            AppBarChart(entries: entries),
         ],
       ),
     );

@@ -13,13 +13,18 @@ import '../../../../core/widgets/app_secondary_button.dart';
 import '../../data/models/analytics_export.dart';
 
 class ExportReportDialog extends StatefulWidget {
-  const ExportReportDialog({super.key});
+  const ExportReportDialog({super.key, required this.rangeLabel});
 
-  static Future<AnalyticsExportRequest?> show(BuildContext context) {
+  final String rangeLabel;
+
+  static Future<AnalyticsExportRequest?> show(
+    BuildContext context, {
+    required String rangeLabel,
+  }) {
     return showDialog<AnalyticsExportRequest>(
       context: context,
       barrierColor: AppColors.scrim,
-      builder: (_) => const ExportReportDialog(),
+      builder: (_) => ExportReportDialog(rangeLabel: rangeLabel),
     );
   }
 
@@ -62,14 +67,14 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            AnalyticsStrings.exportMessage,
+          Text(
+            AnalyticsStrings.exportMessage(widget.rangeLabel),
             style: AppTextStyles.bodySmall,
           ),
           const SizedBox(height: 16),
           const AppNoticeBanner(
             tone: AppNoticeTone.info,
-            icon: Icons.warning_amber_rounded,
+            icon: Icons.info_outline,
             message: AnalyticsStrings.exportNotice,
           ),
           const SizedBox(height: 16),

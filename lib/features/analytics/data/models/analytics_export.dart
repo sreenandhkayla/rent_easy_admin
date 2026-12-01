@@ -1,10 +1,10 @@
+import '../../../../core/data/export/export_document.dart';
 import '../../../../core/resources/strings/analytics_strings.dart';
 
 enum AnalyticsExportReport {
   shopAnalytics(AnalyticsStrings.reportShopAnalytics),
   ownerAnalytics(AnalyticsStrings.reportOwnerAnalytics),
-  subscriptionAnalytics(AnalyticsStrings.reportSubscriptionAnalytics),
-  revenueSummary(AnalyticsStrings.reportRevenueSummary);
+  subscriptionAnalytics(AnalyticsStrings.reportSubscriptionAnalytics);
 
   const AnalyticsExportReport(this.label);
 
@@ -12,13 +12,14 @@ enum AnalyticsExportReport {
 }
 
 enum AnalyticsExportFormat {
-  csv(AnalyticsStrings.formatCsv),
-  xlsx(AnalyticsStrings.formatXlsx),
-  pdf(AnalyticsStrings.formatPdf);
+  csv(AnalyticsStrings.formatCsv, ExportFileFormat.csv),
+  xlsx(AnalyticsStrings.formatXlsx, ExportFileFormat.xlsx),
+  pdf(AnalyticsStrings.formatPdf, ExportFileFormat.pdf);
 
-  const AnalyticsExportFormat(this.label);
+  const AnalyticsExportFormat(this.label, this.file);
 
   final String label;
+  final ExportFileFormat file;
 }
 
 class AnalyticsExportRequest {

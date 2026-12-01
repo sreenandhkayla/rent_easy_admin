@@ -8,6 +8,9 @@ class AppStrings {
 
   static String consoleTitleFor(String platformName) => '$platformName Admin';
   static const String adminConsole = 'Admin Console';
+  static const String fileSaveFailed = 'The file could not be saved.';
+
+  static String pageOf(int page, int pages) => 'Page $page of $pages';
 
   static const String loginHeroTitle =
       'Administer the ToolRent platform in one place.';

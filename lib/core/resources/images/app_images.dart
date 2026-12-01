@@ -2,6 +2,10 @@ class AppImages {
   AppImages._();
 
   static const String _icons = 'assets/icons';
+  static const String _fonts = 'assets/fonts';
+
+  static const String poppinsRegularFont = '$_fonts/Poppins-Regular.ttf';
+  static const String poppinsSemiBoldFont = '$_fonts/Poppins-SemiBold.ttf';
 
   static const String buildIcon = '$_icons/build-icon.svg';
   static const String adminConsoleIcon = '$_icons/admin-console-icon.svg';
