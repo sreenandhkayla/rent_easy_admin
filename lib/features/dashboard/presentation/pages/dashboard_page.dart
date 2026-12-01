@@ -45,8 +45,8 @@ class DashboardPage extends StatelessWidget {
             title: DashboardStrings.title,
             subtitle: DashboardStrings.subtitle,
             badgeCounts: {
-              if (summary != null)
-                AdminSection.reportsAndComplaints: summary.reportsPending,
+              if (summary?.reportsPending case final int pending)
+                AdminSection.reportsAndComplaints: pending,
             },
             headerActions: [
               if (summary != null)

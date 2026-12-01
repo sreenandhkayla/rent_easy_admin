@@ -35,7 +35,7 @@ class AdminShell extends StatefulWidget {
     this.isSectionRoot = true,
     required this.child,
     this.headerActions = const [],
-    this.badgeCounts = AdminBadgeCounts.sample,
+    this.badgeCounts = const {},
   });
 
   final AdminSection section;

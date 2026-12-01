@@ -22,6 +22,8 @@ class _FakeSource implements DashboardRemoteDataSource {
         totalItems: 20 + calls,
         totalCustomers: 30 + calls,
         totalRentals: failure == null ? 40 + calls : null,
+        reportsPending: 3 + calls,
+        reportsUnderReview: 1,
         fetchedAt: DateTime.now().subtract(age),
         failure: failure,
       ),

@@ -60,8 +60,9 @@ class DashboardStrings {
 
   static String openCount(int count) => '${AppFormatters.number(count)} open';
 
-  static String reportsDetail(int pending, int underReview) =>
-      '$pending pending · $underReview under review';
+  static String reportsDetail(int? pending, int? underReview) =>
+      '${pending ?? emptyValue} pending · '
+      '${underReview ?? emptyValue} under review';
 
   static String restrictedShopsDetail(int count) =>
       '$count restricted shops awaiting follow-up';

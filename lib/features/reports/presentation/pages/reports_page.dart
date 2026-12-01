@@ -34,6 +34,12 @@ class ReportsPage extends StatelessWidget {
             section: AdminSection.reportsAndComplaints,
             title: ReportsStrings.title,
             subtitle: ReportsStrings.subtitle,
+            badgeCounts: {
+              if (state.statusCounts.isNotEmpty)
+                AdminSection.reportsAndComplaints: state.countFor(
+                  ReportStatusFilter.pending,
+                ),
+            },
             headerActions: [
               if (updatedAt != null)
                 AppRefreshButton(updatedAt: updatedAt, onPressed: cubit.load),

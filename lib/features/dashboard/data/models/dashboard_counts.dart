@@ -7,6 +7,8 @@ class DashboardCounts {
     required this.totalItems,
     required this.totalCustomers,
     required this.totalRentals,
+    required this.reportsPending,
+    required this.reportsUnderReview,
     required this.fetchedAt,
     this.failure,
   });
@@ -16,6 +18,8 @@ class DashboardCounts {
   final int? totalItems;
   final int? totalCustomers;
   final int? totalRentals;
+  final int? reportsPending;
+  final int? reportsUnderReview;
   final DateTime fetchedAt;
   final Failure? failure;
 

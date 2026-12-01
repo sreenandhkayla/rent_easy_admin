@@ -30,8 +30,6 @@ class DashboardSummary {
     required this.unsubscribedShops,
     required this.expiringSoon,
     required this.expiredSubscriptions,
-    required this.reportsPending,
-    required this.reportsUnderReview,
     required this.restrictedShops,
     required this.failedPaymentsThisMonth,
     required this.failedPaymentsPendingVerification,
@@ -42,6 +40,8 @@ class DashboardSummary {
     this.totalItems,
     this.totalRentals,
     this.totalCustomers,
+    this.reportsPending,
+    this.reportsUnderReview,
   });
 
   final int? totalShops;
@@ -54,8 +54,8 @@ class DashboardSummary {
   final int unsubscribedShops;
   final int expiringSoon;
   final int expiredSubscriptions;
-  final int reportsPending;
-  final int reportsUnderReview;
+  final int? reportsPending;
+  final int? reportsUnderReview;
   final int restrictedShops;
   final int failedPaymentsThisMonth;
   final int failedPaymentsPendingVerification;
@@ -73,8 +73,8 @@ class DashboardSummary {
     unsubscribedShops: unsubscribedShops,
     expiringSoon: expiringSoon,
     expiredSubscriptions: expiredSubscriptions,
-    reportsPending: reportsPending,
-    reportsUnderReview: reportsUnderReview,
+    reportsPending: counts.reportsPending ?? reportsPending,
+    reportsUnderReview: counts.reportsUnderReview ?? reportsUnderReview,
     restrictedShops: restrictedShops,
     failedPaymentsThisMonth: failedPaymentsThisMonth,
     failedPaymentsPendingVerification: failedPaymentsPendingVerification,
@@ -83,8 +83,8 @@ class DashboardSummary {
   );
 
   int get pendingWorkOpen =>
-      reportsPending +
-      reportsUnderReview +
+      (reportsPending ?? 0) +
+      (reportsUnderReview ?? 0) +
       restrictedShops +
       failedPaymentsThisMonth +
       expiringSoon;

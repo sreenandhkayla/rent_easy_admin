@@ -10,8 +10,6 @@ class DashboardMockData {
       unsubscribedShops: 331,
       expiringSoon: 46,
       expiredSubscriptions: 214,
-      reportsPending: 3,
-      reportsUnderReview: 2,
       restrictedShops: 43,
       failedPaymentsThisMonth: 18,
       failedPaymentsPendingVerification: 12,

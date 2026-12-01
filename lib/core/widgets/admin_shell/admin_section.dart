@@ -76,14 +76,6 @@ enum AdminSection {
   final String accessSummary;
 }
 
-class AdminBadgeCounts {
-  AdminBadgeCounts._();
-
-  static const Map<AdminSection, int> sample = {
-    AdminSection.reportsAndComplaints: 3,
-  };
-}
-
 class AdminProfile {
   const AdminProfile({required this.name, required this.role});
 
